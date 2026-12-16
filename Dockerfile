@@ -3,10 +3,10 @@ FROM eclipse-temurin:25-jdk AS builder
 WORKDIR /app
 
 COPY . .
-RUN chmod +x mvnw && \
+RUN apt-get update && apt-get install -y maven && \
     mkdir -p ./calculadora/db && \
-    ./mvnw flyway:migrate -Dflyway.configFiles=./flyway/flyway-pro.conf --batch-mode --errors && \
-    ./mvnw clean package -DskipTests --batch-mode
+    mvn flyway:migrate -Dflyway.configFiles=./flyway/flyway-pro.conf --batch-mode --errors && \
+    mvn clean package -DskipTests --batch-mode
 
 # Etapa 2: Imagem leve de execucao para o Google Cloud Run
 FROM eclipse-temurin:25-jre
@@ -18,4 +18,4 @@ COPY --from=builder /app/target/*.jar app.jar
 ENV PORT=8080
 EXPOSE 8080
 
-ENTRYPOINT ["java", "-Dserver.port=${PORT}", "-Dspring.profiles.active=offline", "-jar", "app.jar"]
+ENTRYPOINT ["sh", "-c", "java -Dserver.port=${PORT:-8080} -Dspring.profiles.active=offline -jar app.jar"]
